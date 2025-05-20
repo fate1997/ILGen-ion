@@ -5,6 +5,7 @@ step1_ion_scorer/output/*
 step3_melting_point_prediction/output/*
 !step3_melting_point_prediction/output/xgb_rdkit2d_model.pkl
 step4_IL_generation/output/*
+output/*
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
