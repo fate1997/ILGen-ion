@@ -1,0 +1,54 @@
+dataset:
+    name: smiles_seq
+    save_processed: true
+    force_reload: false
+    processed_path: /home/rengp/projects/ILDesign/data/pubchem/pubchem_anions_processed.pt
+    vocab_path: /home/rengp/projects/ILDesign/data/pubchem/pubchem_anions_vocab.pkl
+    additional_cols:
+    - y
+    raw_path: /home/rengp/projects/ILDesign/data/pubchem/pubchem_anions_scores.csv
+featurizer:
+    name: smiles_seq
+    seq_len: 128
+model:
+    name: chemical_vae
+    num_classes: 2
+    consider_label: true
+    dropout: 0.1
+    dec_num_layers: 3
+    dec_hidden_dim: 501
+    emb_dim: 128
+    latent_dim: 128
+    enc_num_layers: 3
+    enc_hidden_dim: 292
+    vocab_size: 42
+splitter:
+    name: random
+    seed: 42
+    batch_size: 128
+    split_test: true
+    frac_val: 0.1
+    frac_train: 0.8
+loss_fn:
+    num_epochs: 100
+    name: vae_loss
+    ratio: 0.7
+    n_cycles: 5
+    end_kl_weight: 0.0025
+    start_kl_weight: 0.0
+optimizer: {}
+scheduler:
+    name: none
+general:
+    log_interval: 5
+    save_interval: 10
+    output_folder: output
+    lr: 0.0001
+    desc: Pubchem_cation_scores
+    device: cuda:0
+    patience: -1
+    early_stop_metric: val_MAE
+    in_step_mode: false
+    show_tqdm: false
+    warmup_interval: 0
+    scheduler_interval: 1
