@@ -13,9 +13,10 @@ cd ILGen-ion
 
 ## Running the workflow
 This project including four parts:
-1. Train cation and anion scorers
+1. Train cation and anion scorers and assign scores to PubChem database.
 ```
 python step1_ion_scorer/ion_scorer.py --ion-type {cation/anion}
+python step1_ion_scorer/assign_score.py --ion-type {cation/anion}
 ```
 2. Train cVAE models to generate cations and anions.
 ```
