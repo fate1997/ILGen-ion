@@ -10,19 +10,18 @@ from molops.descriptors import get_descriptors
 from molops.emol import EMolContainer
 from sklearn.metrics import mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
-from xgboost import XGBRegressor
 from tabpfn import TabPFNRegressor
+from xgboost import XGBRegressor
 
 DATABASE_DIR = pathlib.Path(__file__).parent.parent / 'database'
-GENERAL_MP_PATH = DATABASE_DIR / 'melting_point' / 'melting_point_110k.csv'
-IL_MP_PATH = DATABASE_DIR / 'melting_point' / 'IL_melting_point.csv'
+IL_MP_PATH = DATABASE_DIR / 'melting_point' / 'il_mp_overall.csv'
 OUTPUT_DIR = pathlib.Path(__file__).parent / 'output'
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
 def train(
     model_name: Literal['xgb', 'tabpfn'],
-    mp_csv_path: str = GENERAL_MP_PATH,
+    mp_csv_path: str = IL_MP_PATH,
     desc_type: Literal['ecfp', 'rdkit2d'] = 'ecfp',
     output_dir: str = OUTPUT_DIR
 ) -> Union[XGBRegressor, TabPFNRegressor]:
@@ -63,7 +62,7 @@ def train(
         model = XGBRegressor(n_estimators=1000, random_state=42)
     elif model_name == 'tabpfn':
         # ! TabPFN is not able to handle a large number of examples
-        model = TabPFNRegressor(ignore_pretraining_limits=True)
+        model = TabPFNRegressor(ignore_pretraining_limits=True, n_estimators=16)
     else:
         raise ValueError(f'Invalid model name: {model_name}')
     
@@ -79,19 +78,6 @@ def train(
         index=False
     )
     
-    # Test on IL data
-    emols_ils = EMolContainer.from_csv(IL_MP_PATH, property_cols=['mpK'])
-    X_ils = get_descriptors(emols_ils, desc_type)
-    y_ils = np.array(emols_ils.features['mpK'])
-    y_pred_ils = model.predict(X_ils)
-    rmse_ils = np.sqrt(mean_squared_error(y_ils, y_pred_ils))
-    r2_ils = r2_score(y_ils, y_pred_ils)
-    print(f'IL Set RMSE: {rmse_ils:.4f}, R2: {r2_ils:.4f}')
-    pd.DataFrame({'y_pred': y_pred_ils, 'y_true': y_ils}).to_csv(
-        pathlib.Path(output_dir) / f'{model_name}_{desc_type}_IL_test_set.csv', 
-        index=False
-    )
-    
     output_path = pathlib.Path(output_dir) / f'{model_name}_{desc_type}_model.pkl'
     with open(output_path, 'wb') as f:
         pickle.dump(model, f)
@@ -101,7 +87,7 @@ def train(
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--model-name', type=str, default='xgb', choices=['xgb', 'tabpfn'])
-    parser.add_argument('--mp-path', type=str, default=str(GENERAL_MP_PATH))
+    parser.add_argument('--mp-path', type=str, default=str(IL_MP_PATH))
     parser.add_argument('--desc-type', type=str, default='rdkit2d', choices=['ecfp', 'rdkit2d'])
     parser.add_argument('--output-dir', type=str, default=str(OUTPUT_DIR))
     args = parser.parse_args()

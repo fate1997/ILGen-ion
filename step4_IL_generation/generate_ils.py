@@ -122,7 +122,7 @@ if __name__ == '__main__':
     anion_model_path = str(REPO_PATH / 'step2_cVAE' / 'anion_cVAE.pt')
     cation_scorer_path = str(REPO_PATH / 'step1_ion_scorer' / 'output' / 'cation_scorer_rdkit2d.pkl')
     anion_scorer_path = str(REPO_PATH / 'step1_ion_scorer' / 'output' / 'anion_scorer_rdkit2d.pkl')
-    mp_model_path = str(REPO_PATH / 'step3_melting_point_prediction' / 'output' / 'xgb_rdkit2d_model.pkl')
+    mp_model_path = str(REPO_PATH / 'step3_melting_point_prediction' / 'output' / 'tabpfn_rdkit2d_model.pkl')
     
     parser = argparse.ArgumentParser()
     parser.add_argument('--cation-vae-path', type=str, default=cation_model_path)

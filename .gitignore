@@ -3,7 +3,6 @@ step1_ion_scorer/output/*
 !step1_ion_scorer/output/anion_scorer_rdkit2d.pkl
 !step1_ion_scorer/output/cation_scorer_rdkit2d.pkl
 step3_melting_point_prediction/output/*
-!step3_melting_point_prediction/output/xgb_rdkit2d_model.pkl
 step4_IL_generation/output/*
 output/*
 
