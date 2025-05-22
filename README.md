@@ -27,6 +27,7 @@ python step2_cVAE/train_cvae.py --ion-type {cation/anion}
 python step3_melting_point_prediction/train_model.py 
 ```
 Due to size limit of Github, the model file is not included in this repository. Please download the model file from [here](https://drive.google.com/file/d/1fVLrwD6F3z3Dl9Mz7dvMSCLX7umMSZrb/view?usp=drive_link) and put it in the `step3_melting_point_prediction/output` directory.
+
 4. Filter ions and generate ILs.
 ```
 python step4_IL_generation/generate_ils.py
