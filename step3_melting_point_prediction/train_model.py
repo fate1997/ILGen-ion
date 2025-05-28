@@ -12,7 +12,7 @@ from sklearn.metrics import mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
 from tabpfn import TabPFNRegressor
 from xgboost import XGBRegressor
-
+from sklearn.ensemble import RandomForestRegressor
 DATABASE_DIR = pathlib.Path(__file__).parent.parent / 'database'
 IL_MP_PATH = DATABASE_DIR / 'melting_point' / 'il_mp_overall.csv'
 OUTPUT_DIR = pathlib.Path(__file__).parent / 'output'
@@ -20,11 +20,11 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
 def train(
-    model_name: Literal['xgb', 'tabpfn'],
+    model_name: Literal['xgb', 'tabpfn', 'rf'],
     mp_csv_path: str = IL_MP_PATH,
     desc_type: Literal['ecfp', 'rdkit2d'] = 'ecfp',
     output_dir: str = OUTPUT_DIR
-) -> Union[XGBRegressor, TabPFNRegressor]:
+) -> Union[XGBRegressor, TabPFNRegressor, RandomForestRegressor]:
     """Train a model for melting point prediction.
     
     Args:
@@ -63,6 +63,8 @@ def train(
     elif model_name == 'tabpfn':
         # ! TabPFN is not able to handle a large number of examples
         model = TabPFNRegressor(ignore_pretraining_limits=True, n_estimators=16)
+    elif model_name == 'rf':
+        model = RandomForestRegressor(n_estimators=1000, random_state=42)
     else:
         raise ValueError(f'Invalid model name: {model_name}')
     
@@ -86,7 +88,7 @@ def train(
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--model-name', type=str, default='xgb', choices=['xgb', 'tabpfn'])
+    parser.add_argument('--model-name', type=str, default='tabpfn', choices=['xgb', 'tabpfn', 'rf'])
     parser.add_argument('--mp-path', type=str, default=str(IL_MP_PATH))
     parser.add_argument('--desc-type', type=str, default='rdkit2d', choices=['ecfp', 'rdkit2d'])
     parser.add_argument('--output-dir', type=str, default=str(OUTPUT_DIR))
