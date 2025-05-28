@@ -56,53 +56,70 @@ def generate_ils(
     cation_scorer_path: str,
     anion_scorer_path: str,
     mp_model_path: str,
+    force_sample: bool = False,
     top_n: int=1000
 ):
-    synthesis_filter = SynthesisFilter()
+    finalized_exists = (
+        os.path.exists(OUTPUT_DIR / 'finalized_cations.txt') and 
+        os.path.exists(OUTPUT_DIR / 'finalized_anions.txt')
+    )
     
-    # Generate cations and anions
-    cation_pipe = VAEPipe.from_pretrained(cation_pipe_path, is_training=False)
-    anion_pipe = VAEPipe.from_pretrained(anion_pipe_path, is_training=False)
-    sampled_cations = cation_pipe.sample(num_ions, label=1)
-    sampled_anions = anion_pipe.sample(num_ions, label=1)
-    
-    # Filter cations and anions initially
-    filtered_cations = post_filter(sampled_cations, cation_scorer_path, is_cation=True)
-    filtered_anions = post_filter(sampled_anions, anion_scorer_path, is_cation=False)
-    
-    # Filter cations and anions according to synthesis feasibility
-    finalized_cations = []
-    for cation in tqdm(filtered_cations, desc='Synthesis filter for cations'):
-        flag_cation = synthesis_filter.filter_cation(cation)
-        if flag_cation:
-            with open(OUTPUT_DIR / 'finalized_cations.txt', 'a') as f:
-                f.write(Chem.MolToSmiles(cation) + '\n')
-            finalized_cations.append(cation)
+    if force_sample or not finalized_exists:
+        
+        synthesis_filter = SynthesisFilter()
+        
+        # Generate cations and anions
+        cation_pipe = VAEPipe.from_pretrained(cation_pipe_path, is_training=False)
+        anion_pipe = VAEPipe.from_pretrained(anion_pipe_path, is_training=False)
+        sampled_cations = cation_pipe.sample(num_ions, label=1)
+        sampled_anions = anion_pipe.sample(num_ions, label=1)
+        
+        # Filter cations and anions initially
+        filtered_cations = post_filter(sampled_cations, cation_scorer_path, is_cation=True)
+        filtered_anions = post_filter(sampled_anions, anion_scorer_path, is_cation=False)
+        
+        # Filter cations and anions according to synthesis feasibility
+        finalized_cations = []
+        for cation in tqdm(filtered_cations, desc='Synthesis filter for cations'):
+            flag_cation = synthesis_filter.filter_cation(cation)
+            if flag_cation:
+                with open(OUTPUT_DIR / 'finalized_cations.txt', 'a') as f:
+                    f.write(Chem.MolToSmiles(cation) + '\n')
+                finalized_cations.append(cation)
 
-    finalized_anions = []
-    for anion in tqdm(filtered_anions, desc='Synthesis filter for anions'):
-        flag_anion = synthesis_filter.filter_anion(anion)
-        if flag_anion:
-            with open(OUTPUT_DIR / 'finalized_anions.txt', 'a') as f:
-                f.write(Chem.MolToSmiles(anion) + '\n')
-            finalized_anions.append(anion)
+        finalized_anions = []
+        for anion in tqdm(filtered_anions, desc='Synthesis filter for anions'):
+            flag_anion = synthesis_filter.filter_anion(anion)
+            if flag_anion:
+                with open(OUTPUT_DIR / 'finalized_anions.txt', 'a') as f:
+                    f.write(Chem.MolToSmiles(anion) + '\n')
+                finalized_anions.append(anion)
+    else:
+        with open(OUTPUT_DIR / 'finalized_cations.txt', 'r') as f:
+            finalized_cations = [line.strip() for line in f.readlines()]
+        with open(OUTPUT_DIR / 'finalized_anions.txt', 'r') as f:
+            finalized_anions = [line.strip() for line in f.readlines()]
     
     # Combine cations and anions
+    print(f'Combining {len(finalized_cations)} cations and {len(finalized_anions)} anions')
     combined_ions = combine_ions(
         finalized_cations[:max_num_ions], 
         finalized_anions[:max_num_ions]
     )
     
     # Predict melting points
+    print(f'Predicting melting points for {len(combined_ions)} ILs')
     with open(mp_model_path, 'rb') as f:
         mp_model = pickle.load(f)
-    combined_ion_emols = EMolContainer.from_smiles_list(combined_ions)
-    features = get_descriptors(combined_ion_emols, mp_model.desc_type)
-    batch_size = 1000
+    # combined_ion_emols = EMolContainer.from_smiles_list(combined_ions)
+    # features = get_descriptors(combined_ion_emols, mp_model.desc_type)
+    batch_size = 10000
     mp_predictions = []
-    for i in range(0, len(features), batch_size):
-        batch_features = features[i:i+batch_size]
-        mp_predictions.extend(mp_model.predict(batch_features))
+    for i in tqdm(range(0, len(combined_ions), batch_size), desc='Predicting melting points'):
+        ions = combined_ions[i:i+batch_size]
+        emols = EMolContainer.from_smiles_list(ions)
+        features = get_descriptors(emols, mp_model.desc_type)
+        mp_predictions.extend(mp_model.predict(features))
     mp_predictions = np.array(mp_predictions)
     
     # Sort ILs by melting points
@@ -133,16 +150,18 @@ if __name__ == '__main__':
     parser.add_argument('--num-ions', type=int, default=10000)
     parser.add_argument('--max-num-ions', type=int, default=1000)
     parser.add_argument('--top-n', type=int, default=5000)
+    parser.add_argument('--force-sample', type=bool, default=False)
     args = parser.parse_args()   
     
     generate_ils(
-        args.cation_vae_path, 
-        args.anion_vae_path, 
-        args.num_ions, 
-        args.max_num_ions, 
-        args.cation_scorer_path, 
-        args.anion_scorer_path, 
-        args.mp_model_path, 
-        args.top_n
+        cation_pipe_path=args.cation_vae_path, 
+        anion_pipe_path=args.anion_vae_path, 
+        num_ions=args.num_ions, 
+        max_num_ions=args.max_num_ions, 
+        cation_scorer_path=args.cation_scorer_path, 
+        anion_scorer_path=args.anion_scorer_path, 
+        mp_model_path=args.mp_model_path, 
+        force_sample=args.force_sample,
+        top_n=args.top_n
     )
     
