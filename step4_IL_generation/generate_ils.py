@@ -57,7 +57,8 @@ def generate_ils(
     anion_scorer_path: str,
     mp_model_path: str,
     force_sample: bool = False,
-    top_n: int=1000
+    top_n: int=1000,
+    check_precursor: bool = False
 ):
     finalized_exists = (
         os.path.exists(OUTPUT_DIR / 'finalized_cations.txt') and 
@@ -77,23 +78,30 @@ def generate_ils(
         # Filter cations and anions initially
         filtered_cations = post_filter(sampled_cations, cation_scorer_path, is_cation=True)
         filtered_anions = post_filter(sampled_anions, anion_scorer_path, is_cation=False)
+        with open(OUTPUT_DIR / 'filtered_cations.txt', 'w') as f:
+            for cation in filtered_cations:
+                f.write(Chem.MolToSmiles(cation) + '\n')
+        with open(OUTPUT_DIR / 'filtered_anions.txt', 'w') as f:
+            for anion in filtered_anions:
+                f.write(Chem.MolToSmiles(anion) + '\n')
         
         # Filter cations and anions according to synthesis feasibility
-        finalized_cations = []
-        for cation in tqdm(filtered_cations, desc='Synthesis filter for cations'):
-            flag_cation = synthesis_filter.filter_cation(cation)
-            if flag_cation:
-                with open(OUTPUT_DIR / 'finalized_cations.txt', 'a') as f:
-                    f.write(Chem.MolToSmiles(cation) + '\n')
-                finalized_cations.append(cation)
+        if check_precursor:
+            finalized_cations = []
+            for cation in tqdm(filtered_cations, desc='Synthesis filter for cations'):
+                flag_cation = synthesis_filter.filter_cation(cation)
+                if flag_cation:
+                    with open(OUTPUT_DIR / 'finalized_cations.txt', 'a') as f:
+                        f.write(Chem.MolToSmiles(cation) + '\n')
+                    finalized_cations.append(cation)
 
-        finalized_anions = []
-        for anion in tqdm(filtered_anions, desc='Synthesis filter for anions'):
-            flag_anion = synthesis_filter.filter_anion(anion)
-            if flag_anion:
-                with open(OUTPUT_DIR / 'finalized_anions.txt', 'a') as f:
-                    f.write(Chem.MolToSmiles(anion) + '\n')
-                finalized_anions.append(anion)
+            finalized_anions = []
+            for anion in tqdm(filtered_anions, desc='Synthesis filter for anions'):
+                flag_anion = synthesis_filter.filter_anion(anion)
+                if flag_anion:
+                    with open(OUTPUT_DIR / 'finalized_anions.txt', 'a') as f:
+                        f.write(Chem.MolToSmiles(anion) + '\n')
+                    finalized_anions.append(anion)
     else:
         with open(OUTPUT_DIR / 'finalized_cations.txt', 'r') as f:
             finalized_cations = [line.strip() for line in f.readlines()]
