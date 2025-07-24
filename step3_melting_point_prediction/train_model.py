@@ -14,7 +14,7 @@ from tabpfn import TabPFNRegressor
 from xgboost import XGBRegressor
 from sklearn.ensemble import RandomForestRegressor
 DATABASE_DIR = pathlib.Path(__file__).parent.parent / 'database'
-IL_MP_PATH = DATABASE_DIR / 'melting_point' / 'il_mp_overall.csv'
+IL_MP_PATH = DATABASE_DIR / 'melting_point' / 'general_MPT.csv'
 OUTPUT_DIR = pathlib.Path(__file__).parent / 'output'
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
