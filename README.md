@@ -1,6 +1,6 @@
 # Expanding the chemical space of ILs via conditional VAE
 
-![ILGen-ion](workflow.png)
+<img src="workflow.png" alt="ILGen-ion" width="400"/>
 
 ## Installation
 1. Please follow the installation part [here](https://github.com/fate1997/MoIma) to install `moima`, which is for VAE generation.
