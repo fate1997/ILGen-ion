@@ -106,7 +106,8 @@ class IonScorer:
         self, 
         X: np.ndarray, 
         y: np.ndarray, 
-        nfold: int=5
+        nfold: int=5,
+        write_output: bool=True
     ) -> Tuple[np.ndarray, np.ndarray]:
         """Rank the features based on their importance.
         
@@ -114,7 +115,8 @@ class IonScorer:
             X (np.ndarray): The X.
             y (np.ndarray): The y.
             nfold (int): The number of folds.
-        
+            write_output (bool): Whether to write the output.
+
         Returns:
             Tuple[np.ndarray, np.ndarray]: The feature names and the sorted indices.
         """
@@ -130,10 +132,11 @@ class IonScorer:
         sorted_idx = np.argsort(-mean_importances)
         feature_importance = mean_importances[sorted_idx]
         feature_names = np.array(self.feature_cols)[sorted_idx]
-        important_path = OUTPUT_DIR / f'{self.ion_type}_important_features_{self.desc_type}.txt'
-        with open(important_path, 'w') as f:
-            for i in range(feature_names.shape[0]):
-                f.write(f'{feature_names[i]}: {feature_importance[i]}\n')
+        if write_output:
+            important_path = OUTPUT_DIR / f'{self.ion_type}_important_features_{self.desc_type}.txt'
+            with open(important_path, 'w') as f:
+                for i in range(feature_names.shape[0]):
+                    f.write(f'{feature_names[i]}: {feature_importance[i]}\n')
         return feature_names, sorted_idx
     
     def workflow(
@@ -141,15 +144,18 @@ class IonScorer:
         il_path: str = DEFAULT_IL_PATH,
         pubchem_path: str = DEFAULT_PUBCHEM_PATH,
         num_pubchem: int = 10000,
-        top_n: int=25
+        top_n: int=25,
+        label_smooth_alpha: float=0.2,
+        write_output: bool=True,
     ):
         X, y = self.extract_Xy(il_path, pubchem_path)
-        _, sorted_idx = self.rank_features(X, y)
+        _, sorted_idx = self.rank_features(X, y, write_output=write_output)
         self.select_features_idx = sorted_idx[:top_n]
-        metrics = self.train(X, y, select_features=sorted_idx[:top_n])
-        scorer.to_pickle(OUTPUT_DIR / f'{self.ion_type}_scorer_{self.desc_type}.pkl')
-        img_path = OUTPUT_DIR / f'{self.ion_type}_score_distribution_{self.desc_type}.png'
-        self.plot_distribution(il_path, pubchem_path, img_path, num_pubchem)
+        metrics = self.train(X, y, label_smooth_alpha, select_features=sorted_idx[:top_n])
+        if write_output:
+            self.to_pickle(OUTPUT_DIR / f'{self.ion_type}_scorer_{self.desc_type}.pkl')
+            img_path = OUTPUT_DIR / f'{self.ion_type}_score_distribution_{self.desc_type}.png'
+            self.plot_distribution(il_path, pubchem_path, img_path, num_pubchem)
         return metrics        
         
     def train(
@@ -213,17 +219,17 @@ class IonScorer:
         
         il_scores = self(il_emols)
         pubchem_scores = self(pubchem_emols)
-        # Set font size
-        sns.set_theme(font_scale=1.5)
+        # Set font
+        plt.rcParams['font.family'] = 'Arial'
+        plt.rcParams['font.size'] = 14
         plt.figure(figsize=(10, 6))
-        sns.histplot(il_scores, color='#4793AF', label='ILs', stat='density', 
-                     alpha=0.8, bins=20, linewidth=2)
-        sns.histplot(pubchem_scores, color='#DD5746', label='PubChem', 
-                     stat='density', alpha=0.8, bins=20, linewidth=2)
-        plt.legend()
+        plt.hist(il_scores, color='#4793AF', label='Collected', density=True, 
+                     alpha=0.8, bins=20)
+        plt.hist(pubchem_scores, color='#DD5746', label='PubChem', 
+                     density=True, alpha=0.8, bins=20)
+        plt.legend(loc='upper center')
         plt.xlabel('Predicted Scores')
         plt.ylabel('Density')
-        plt.title(f'{self.ion_type.capitalize()}s Score Distribution')
         if img_path is not None:
             plt.savefig(img_path, dpi=600, bbox_inches='tight')
         
@@ -232,7 +238,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--ion-type', type=str, default='cation')
     parser.add_argument('--desc-type', type=str, default='rdkit2d')
+    parser.add_argument('--write-output', type=int, default=1)
+    parser.add_argument('--label-smooth-alpha', type=float, default=0.2)
     args = parser.parse_args()
     
     scorer = IonScorer(ion_type=args.ion_type, desc_type=args.desc_type)
-    scorer.workflow()
+    scorer.workflow(write_output=args.write_output, label_smooth_alpha=args.label_smooth_alpha)
