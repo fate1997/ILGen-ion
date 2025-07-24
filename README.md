@@ -5,7 +5,8 @@
 ## Installation
 1. Please follow the installation part [here](https://github.com/fate1997/MoIma) to install `moima`, which is for VAE generation.
 2. Please follow the installation part [here](https://github.com/fate1997/molops) to install `molops`, which is for molecular descriptor calculation.
-3. Clone this repository:
+3. Install `tabpfn` by `pip install tabpfn==2.0.9`.
+4. Clone this repository:
 ```bash
 git clone https://github.com/fate1997/ILGen-ion.git
 cd ILGen-ion
