@@ -5,6 +5,7 @@ step1_ion_scorer/output/*
 step3_melting_point_prediction/output/*
 step4_IL_generation/output/*
 output/*
+.history/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
