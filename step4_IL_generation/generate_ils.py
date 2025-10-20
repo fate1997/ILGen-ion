@@ -102,6 +102,9 @@ def generate_ils(
                     with open(OUTPUT_DIR / 'finalized_anions.txt', 'a') as f:
                         f.write(Chem.MolToSmiles(anion) + '\n')
                     finalized_anions.append(anion)
+        else:
+            finalized_cations = filtered_cations
+            finalized_anions = filtered_anions
     else:
         with open(OUTPUT_DIR / 'finalized_cations.txt', 'r') as f:
             finalized_cations = [line.strip() for line in f.readlines()]
