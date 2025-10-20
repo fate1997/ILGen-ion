@@ -229,7 +229,7 @@ class IonScorer:
                      density=True, alpha=0.8, bins=20)
         plt.legend(loc='upper center')
         plt.xlabel('Predicted Scores')
-        plt.ylabel('Density')
+        plt.ylabel('Probability Density')
         if img_path is not None:
             plt.savefig(img_path, dpi=600, bbox_inches='tight')
         
